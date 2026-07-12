@@ -1,0 +1,43 @@
+# Root Query/Mutation are kept empty of leaf fields. Each domain object
+# exposes its own <Object>Query / <Object>Mutation namespace type, and the
+# root just hands out that namespace. See AGENTS.md for the full rationale.
+#
+# Namespace leaf fields are marked forceResolver so gqlgen generates real
+# resolver methods (backed by the DB) instead of binding to struct fields.
+
+directive @goField(
+  forceResolver: Boolean
+  name: String
+) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+
+type Query {
+  page: PageQuery!
+}
+
+type Mutation {
+  page: PageMutation!
+}
+
+type Page {
+  id: ID!
+  slug: String!
+  title: String!
+  content: String!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type PageQuery {
+  all: [Page!]! @goField(forceResolver: true)
+  bySlug(slug: String!): Page @goField(forceResolver: true)
+}
+
+input NewPage {
+  slug: String!
+  title: String!
+  content: String!
+}
+
+type PageMutation {
+  create(input: NewPage!): Page! @goField(forceResolver: true)
+}
