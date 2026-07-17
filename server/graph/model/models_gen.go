@@ -2,6 +2,18 @@
 
 package model
 
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"strconv"
+)
+
+type LoginInput struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
 type Mutation struct {
 }
 
@@ -30,4 +42,81 @@ type PageQuery struct {
 }
 
 type Query struct {
+}
+
+type SignUpInput struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+type User struct {
+	ID        string   `json:"id"`
+	Username  string   `json:"username"`
+	Kind      UserKind `json:"kind"`
+	CreatedAt string   `json:"createdAt"`
+}
+
+type UserMutation struct {
+	SignUp *User `json:"signUp"`
+	Login  *User `json:"login"`
+	Logout bool  `json:"logout"`
+}
+
+type UserQuery struct {
+	Me *User `json:"me,omitempty"`
+}
+
+type UserKind string
+
+const (
+	UserKindHuman UserKind = "HUMAN"
+	UserKindAi    UserKind = "AI"
+)
+
+var AllUserKind = []UserKind{
+	UserKindHuman,
+	UserKindAi,
+}
+
+func (e UserKind) IsValid() bool {
+	switch e {
+	case UserKindHuman, UserKindAi:
+		return true
+	}
+	return false
+}
+
+func (e UserKind) String() string {
+	return string(e)
+}
+
+func (e *UserKind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = UserKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid UserKind", str)
+	}
+	return nil
+}
+
+func (e UserKind) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *UserKind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e UserKind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }

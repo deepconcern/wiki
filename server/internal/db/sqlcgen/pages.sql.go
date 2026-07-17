@@ -18,7 +18,7 @@ RETURNING id, slug, title, content, created_at, updated_at
 type CreatePageParams struct {
 	Slug    string `json:"slug"`
 	Title   string `json:"title"`
-	Content string `json:"content"`
+	Content []byte `json:"content"`
 }
 
 func (q *Queries) CreatePage(ctx context.Context, arg CreatePageParams) (Page, error) {

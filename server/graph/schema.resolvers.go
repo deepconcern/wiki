@@ -9,7 +9,6 @@ import (
 	"context"
 
 	"github.com/wyattbarnes/wiki/server/graph/model"
-	"github.com/wyattbarnes/wiki/server/internal/db/sqlcgen"
 )
 
 // Page is the resolver for the page field.
@@ -17,39 +16,9 @@ func (r *mutationResolver) Page(ctx context.Context) (*model.PageMutation, error
 	return &model.PageMutation{}, nil
 }
 
-// Create is the resolver for the create field.
-func (r *pageMutationResolver) Create(ctx context.Context, obj *model.PageMutation, input model.NewPage) (*model.Page, error) {
-	page, err := r.DB.CreatePage(ctx, sqlcgen.CreatePageParams{
-		Slug:    input.Slug,
-		Title:   input.Title,
-		Content: input.Content,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return toModelPage(page), nil
-}
-
-// All is the resolver for the all field.
-func (r *pageQueryResolver) All(ctx context.Context, obj *model.PageQuery) ([]*model.Page, error) {
-	pages, err := r.DB.ListPages(ctx)
-	if err != nil {
-		return nil, err
-	}
-	result := make([]*model.Page, len(pages))
-	for i, p := range pages {
-		result[i] = toModelPage(p)
-	}
-	return result, nil
-}
-
-// BySlug is the resolver for the bySlug field.
-func (r *pageQueryResolver) BySlug(ctx context.Context, obj *model.PageQuery, slug string) (*model.Page, error) {
-	page, err := r.DB.GetPageBySlug(ctx, slug)
-	if err != nil {
-		return nil, err
-	}
-	return toModelPage(page), nil
+// User is the resolver for the user field.
+func (r *mutationResolver) User(ctx context.Context) (*model.UserMutation, error) {
+	return &model.UserMutation{}, nil
 }
 
 // Page is the resolver for the page field.
@@ -57,21 +26,18 @@ func (r *queryResolver) Page(ctx context.Context) (*model.PageQuery, error) {
 	return &model.PageQuery{}, nil
 }
 
+// User is the resolver for the user field.
+func (r *queryResolver) User(ctx context.Context) (*model.UserQuery, error) {
+	return &model.UserQuery{}, nil
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
-
-// PageMutation returns PageMutationResolver implementation.
-func (r *Resolver) PageMutation() PageMutationResolver { return &pageMutationResolver{r} }
-
-// PageQuery returns PageQueryResolver implementation.
-func (r *Resolver) PageQuery() PageQueryResolver { return &pageQueryResolver{r} }
 
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
 type (
-	mutationResolver     struct{ *Resolver }
-	pageMutationResolver struct{ *Resolver }
-	pageQueryResolver    struct{ *Resolver }
-	queryResolver        struct{ *Resolver }
+	mutationResolver struct{ *Resolver }
+	queryResolver    struct{ *Resolver }
 )

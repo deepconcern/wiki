@@ -5,14 +5,81 @@
 package sqlcgen
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type UserKind string
+
+const (
+	UserKindHuman UserKind = "human"
+	UserKindAi    UserKind = "ai"
+)
+
+func (e *UserKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = UserKind(s)
+	case string:
+		*e = UserKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for UserKind: %T", src)
+	}
+	return nil
+}
+
+type NullUserKind struct {
+	UserKind UserKind `json:"user_kind"`
+	Valid    bool     `json:"valid"` // Valid is true if UserKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullUserKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.UserKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.UserKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullUserKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.UserKind), nil
+}
 
 type Page struct {
 	ID        pgtype.UUID        `json:"id"`
 	Slug      string             `json:"slug"`
 	Title     string             `json:"title"`
-	Content   string             `json:"content"`
+	Content   []byte             `json:"content"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+type PasswordCredential struct {
+	UserID       pgtype.UUID        `json:"user_id"`
+	PasswordHash string             `json:"password_hash"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
+type Session struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	TokenHash string             `json:"token_hash"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type User struct {
+	ID        pgtype.UUID        `json:"id"`
+	Username  string             `json:"username"`
+	Kind      UserKind           `json:"kind"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 }

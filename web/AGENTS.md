@@ -39,6 +39,58 @@ export are exempt — most notably Next.js special files under `app/`
 third-party library only offers a default export, re-export or consume it as
 needed; don't add new default exports of your own on top of it.
 
+## Components
+
+Write components as anonymous function expressions typed with `FC`, assigned
+to a `const`, not `function` declarations:
+
+```tsx
+import type { FC } from "react";
+
+type PageHeaderProps = {
+  title: string;
+};
+
+export const PageHeader: FC<PageHeaderProps> = ({ title }) => {
+  return <h1>{title}</h1>;
+};
+```
+
+- Props get their own named type, `<ComponentName>Props` — don't inline the
+  props type in the destructured parameter.
+- If the only prop is `children`, use `PropsWithChildren` instead of
+  redeclaring `children` yourself: `FC<PropsWithChildren>`, or
+  `FC<PropsWithChildren<PageHeaderProps>>` if there are other props too.
+- Export non-default at the declaration (`export const Foo: FC<...> = ...`).
+  The default-export exception above still applies to Next.js special files —
+  there, define the `const` as normal and default-export it separately
+  (`export default RootLayout;`), since `export default const X = ...` isn't
+  valid syntax.
+
+More generally: prefer anonymous function expressions (arrow functions) over
+`function` declarations/expressions everywhere — especially callbacks — with
+two exceptions: top-level non-component functions (plain helpers, hooks) and
+cases that genuinely need a `function` (hoisting, generators, dynamic `this`).
+
+## Constants
+
+Top-level constants — values that don't change during the life of the app,
+declared at the top of a file (not inside a function body) — use
+`SCREAMING_SNAKE_CASE`:
+
+```ts
+const MAX_TITLE_LENGTH = 120;
+const DEFAULT_PAGE_SIZE = 20;
+```
+
+Components and function expressions don't count, even though they're also
+`const` at the top of a file — normal naming rules apply to those
+(`export const PageHeader: FC = () => ...` / `const formatDate = (d: Date) => ...`).
+
+Exception: names a framework requires to be exact and lowercase, e.g. Next.js's
+`export const metadata` in `layout.tsx`/`page.tsx`. Same idea as the
+file-naming exception above — the framework looks for that literal name.
+
 ## Styling
 
 Use Tailwind utility classes directly on elements. If the same combination of
@@ -49,13 +101,17 @@ of copy-pasting the class list (and instead of reaching for `@apply`).
 
 Operations are written with the typed `graphql()` tag from `@/gql` (via
 [`@graphql-codegen/client-preset`](https://the-guild.dev/graphql/codegen)),
-not with plain `gql` template strings or hand-written types:
+not with plain `gql` template strings or hand-written types.
+
+Name the constant holding the operation `<OPERATION_NAME>_QUERY` or
+`<OPERATION_NAME>_MUTATION` in `SCREAMING_SNAKE_CASE` (per the Constants rule
+above), and give the GraphQL operation itself the matching PascalCase name:
 
 ```ts
 import { graphql } from "@/gql";
 
-const pagesQuery = graphql(`
-  query Pages {
+const LIST_PAGES_QUERY = graphql(`
+  query ListPages {
     page {
       all {
         id
@@ -81,6 +137,15 @@ file-naming/single-export rules above don't apply to it, same as other
 generated code in this repo (see the root `AGENTS.md` for the backend
 equivalent).
 
+If a component/hook's test needs to mock the operation (see Testing below),
+export the constant instead of redeclaring the query/mutation text in the
+test file — a second copy of the same operation text will silently drift
+from the real one:
+
+```ts
+export const GET_CURRENT_USER_QUERY = graphql(`...`);
+```
+
 ### Apollo Client
 
 Data fetching uses [Apollo Client](https://www.apollographql.com/docs/react)
@@ -104,3 +169,58 @@ side owns it.
 
 Both clients read `NEXT_PUBLIC_GRAPHQL_URL` (see `.env.example`), which must
 be an absolute URL — Apollo's SSR/RSC handling cannot use a relative one.
+
+`makeClient.ts`'s `HttpLink` sets `credentials: "include"`. Don't drop this
+in a refactor — the backend is a different origin (different port in dev,
+likely a different subdomain in prod), and `fetch()`'s default
+`credentials: "same-origin"` means the browser silently *both* refuses to
+send the session cookie back *and* refuses to store it from `Set-Cookie` in
+the first place. The response header still shows up in dev tools either
+way, which is what makes this bug easy to misdiagnose as a backend problem —
+if login/session cookies stop working, check this setting before anything
+else. Neither `MockedProvider` (fully mocks the network layer) nor curl
+(has no browser credentials policy to begin with) can catch this class of
+bug — it needs a real browser.
+
+## Testing
+
+`bun test` (Bun's built-in runner — Jest-compatible API, no separate Vitest/
+Jest toolchain needed) with
+[React Testing Library](https://testing-library.com/). Test files are
+colocated with the code they test, named `<name>.test.ts(x)`.
+
+- `bunfig.toml` preloads `test/happydom.ts` (registers a DOM globally via
+  `@happy-dom/global-registrator`) then `test/setup.ts` (registers
+  `@testing-library/jest-dom` matchers into `bun:test`'s `expect`, and
+  cleans up the DOM after each test). **Keep these as two separate preload
+  files, in that order** — `@testing-library/react`'s own import gets
+  hoisted above same-file code by ESM import hoisting, so if DOM
+  registration and the testing-library import are in one file, the import
+  evaluates before the DOM exists and testing-library breaks.
+- `test/jest-dom.d.ts` declaration-merges jest-dom's matcher types onto
+  `bun:test`'s `Matchers` interface, so `toBeInTheDocument()` etc. typecheck.
+  This is Bun's own documented recipe for jest-dom
+  (`node_modules/bun-types/docs/guides/test/testing-library.mdx`) — don't
+  improvise a different shape if it stops working after a dependency bump.
+- Mock GraphQL with `MockedProvider` from `@apollo/client/testing/react`,
+  matching `request.query` against the operation's exported constant (see
+  the GraphQL section above). To simulate a resolver error, use
+  `result: { errors: [new GraphQLError("message")] }` (from `graphql`), not
+  the mock's `error` field — `error` simulates a network failure, not a
+  GraphQL error response.
+- Components using `next/navigation` (`useRouter`, etc.) need it mocked —
+  there's no App Router context in a plain RTL render:
+  ```ts
+  mock.module("next/navigation", () => ({
+    useRouter: () => ({ push: mock() }),
+  }));
+  ```
+  This must run before importing the component under test, so `await
+  import(...)` it after the `mock.module` call rather than using a static
+  top-level `import`. `next/link` does *not* need this — it renders fine
+  standalone.
+- When two elements can show the same accessible name at once (e.g. a mode
+  toggle and a submit button both saying "Sign up"), don't reach for a
+  brittle DOM query to work around it — `getAllByRole` + filter (e.g. by
+  `type` attribute) is the RTL-idiomatic way to disambiguate two real,
+  distinct interactive elements.

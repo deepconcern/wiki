@@ -15,6 +15,17 @@ const eslintConfig = defineConfig([
     // graphql-codegen output — do not hand-edit or lint, regenerate instead.
     "src/gql/**",
   ]),
+  {
+    // TypeScript declaration-merging files (e.g. extending bun:test's
+    // Matchers with jest-dom's types) are necessarily "empty" interfaces
+    // that only `extends`, and their imports are merge targets rather than
+    // used values — both are false positives from these two rules.
+    files: ["**/*.d.ts"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": "off",
+      "@typescript-eslint/no-empty-object-type": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

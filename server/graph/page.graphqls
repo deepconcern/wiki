@@ -1,0 +1,23 @@
+type Page {
+  id: ID!
+  slug: String!
+  title: String!
+  content: String!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type PageQuery {
+  all: [Page!]! @goField(forceResolver: true)
+  bySlug(slug: String!): Page @goField(forceResolver: true)
+}
+
+input NewPage {
+  slug: String!
+  title: String!
+  content: String!
+}
+
+type PageMutation {
+  create(input: NewPage!): Page! @goField(forceResolver: true)
+}

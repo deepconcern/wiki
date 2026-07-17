@@ -4,6 +4,12 @@
 #
 # Namespace leaf fields are marked forceResolver so gqlgen generates real
 # resolver methods (backed by the DB) instead of binding to struct fields.
+#
+# This file is deliberately just the root — a table of contents mapping each
+# domain to its namespace type. The domain's actual types/inputs/enums live
+# in their own <domain>.graphqls file (page.graphqls, user.graphqls, ...),
+# which is also what gives each domain its own generated
+# <domain>.resolvers.go (see gqlgen.yml's resolver.layout: follow-schema).
 
 directive @goField(
   forceResolver: Boolean
@@ -12,32 +18,10 @@ directive @goField(
 
 type Query {
   page: PageQuery!
+  user: UserQuery!
 }
 
 type Mutation {
   page: PageMutation!
-}
-
-type Page {
-  id: ID!
-  slug: String!
-  title: String!
-  content: String!
-  createdAt: String!
-  updatedAt: String!
-}
-
-type PageQuery {
-  all: [Page!]! @goField(forceResolver: true)
-  bySlug(slug: String!): Page @goField(forceResolver: true)
-}
-
-input NewPage {
-  slug: String!
-  title: String!
-  content: String!
-}
-
-type PageMutation {
-  create(input: NewPage!): Page! @goField(forceResolver: true)
+  user: UserMutation!
 }

@@ -1,0 +1,32 @@
+enum UserKind {
+  HUMAN
+  AI
+}
+
+type User {
+  id: ID!
+  username: String!
+  kind: UserKind!
+  createdAt: String!
+}
+
+type UserQuery {
+  # The currently authenticated user, or null if not logged in.
+  me: User @goField(forceResolver: true)
+}
+
+input SignUpInput {
+  username: String!
+  password: String!
+}
+
+input LoginInput {
+  username: String!
+  password: String!
+}
+
+type UserMutation {
+  signUp(input: SignUpInput!): User! @goField(forceResolver: true)
+  login(input: LoginInput!): User! @goField(forceResolver: true)
+  logout: Boolean! @goField(forceResolver: true)
+}

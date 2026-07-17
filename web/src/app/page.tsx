@@ -1,4 +1,6 @@
-export default function Home() {
+import type { FC } from "react";
+
+const Home: FC = () => {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
       <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl">
@@ -13,4 +15,6 @@ export default function Home() {
       </p>
     </main>
   );
-}
+};
+
+export default Home;

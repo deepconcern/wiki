@@ -1,0 +1,2 @@
+ALTER TABLE pages
+    ALTER COLUMN content TYPE TEXT USING content::TEXT;

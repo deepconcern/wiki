@@ -13,7 +13,7 @@ func toModelPage(p sqlcgen.Page) *model.Page {
 		ID:        uuid.UUID(p.ID.Bytes).String(),
 		Slug:      p.Slug,
 		Title:     p.Title,
-		Content:   p.Content,
+		Content:   string(p.Content),
 		CreatedAt: p.CreatedAt.Time.Format(time.RFC3339),
 		UpdatedAt: p.UpdatedAt.Time.Format(time.RFC3339),
 	}

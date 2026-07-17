@@ -6,11 +6,20 @@ package sqlcgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
 	CreatePage(ctx context.Context, arg CreatePageParams) (Page, error)
+	CreatePasswordCredential(ctx context.Context, arg CreatePasswordCredentialParams) error
+	CreateSession(ctx context.Context, arg CreateSessionParams) error
+	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	DeleteSessionByTokenHash(ctx context.Context, tokenHash string) error
 	GetPageBySlug(ctx context.Context, slug string) (Page, error)
+	GetPasswordCredentialByUserID(ctx context.Context, userID pgtype.UUID) (PasswordCredential, error)
+	GetUserBySessionTokenHash(ctx context.Context, tokenHash string) (User, error)
+	GetUserByUsername(ctx context.Context, username string) (User, error)
 	ListPages(ctx context.Context) ([]Page, error)
 }
 
